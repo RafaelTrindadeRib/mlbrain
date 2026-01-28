@@ -96,6 +96,7 @@ export async function POST(request: NextRequest) {
 
     if (imageUrl) {
       try {
+        console.log('Analyzing image:', imageUrl);
         const analysis = await analyzeImage(imageUrl, query);
         imageCost = analysis.cost;
         imageAnalysis = `
@@ -110,9 +111,10 @@ ${analysis.suggestions?.length ? `- Sugestões: ${analysis.suggestions.join(', '
 
 Pergunte ao usuário se ele quer criar um anúncio para este produto.
 `;
-      } catch (error) {
-        console.error('Image analysis error:', error);
-        imageAnalysis = 'Não foi possível analisar a imagem.';
+        console.log('Image analysis successful');
+      } catch (error: any) {
+        console.error('Image analysis error:', error?.message || error);
+        imageAnalysis = `Não foi possível analisar a imagem: ${error?.message || 'erro desconhecido'}`;
       }
     }
 

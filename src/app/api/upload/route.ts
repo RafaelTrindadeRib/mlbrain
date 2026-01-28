@@ -1,5 +1,6 @@
 /**
  * File Upload API
+ * Supports both S3 upload and base64 fallback for image analysis
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { uploadFile, validateFile } from '@/services/s3';
@@ -30,30 +31,69 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Upload to S3
     const buffer = Buffer.from(await file.arrayBuffer());
     const folder = validation.type === 'image' ? 'images' : validation.type === 'audio' ? 'audio' : 'files';
 
-    const uploadResult = await uploadFile(buffer, file.name, file.type, folder);
+    // Check if S3 is configured
+    const hasS3Config = process.env.AWS_ACCESS_KEY_ID && process.env.AWS_SECRET_ACCESS_KEY;
 
-    // Save to database
-    await connectDB();
+    let url: string;
+    let key: string | undefined;
 
-    const media = await Media.create({
-      chatSessionId: sessionId || undefined,
-      listingId: listingId || undefined,
-      type: validation.type,
-      filename: file.name,
-      mimeType: file.type,
-      size: file.size,
-      s3Key: uploadResult.key,
-      s3Url: uploadResult.url,
-    });
+    if (hasS3Config) {
+      try {
+        // Upload to S3
+        const uploadResult = await uploadFile(buffer, file.name, file.type, folder);
+        url = uploadResult.url;
+        key = uploadResult.key;
+      } catch (s3Error: any) {
+        console.error('S3 upload failed, falling back to base64:', s3Error.message);
+        // Fallback to base64 for images
+        if (validation.type === 'image') {
+          const base64 = buffer.toString('base64');
+          url = `data:${file.type};base64,${base64}`;
+        } else {
+          throw s3Error;
+        }
+      }
+    } else {
+      // No S3 config - use base64 for images
+      if (validation.type === 'image') {
+        const base64 = buffer.toString('base64');
+        url = `data:${file.type};base64,${base64}`;
+        console.log('Using base64 for image (no S3 config)');
+      } else {
+        return NextResponse.json(
+          { error: 'S3 não configurado. Configure AWS_ACCESS_KEY_ID e AWS_SECRET_ACCESS_KEY para upload de arquivos.' },
+          { status: 500 }
+        );
+      }
+    }
+
+    // Save to database if MongoDB is available
+    let mediaId: string | undefined;
+    try {
+      await connectDB();
+      const media = await Media.create({
+        chatSessionId: sessionId || undefined,
+        listingId: listingId || undefined,
+        type: validation.type,
+        filename: file.name,
+        mimeType: file.type,
+        size: file.size,
+        s3Key: key || 'base64',
+        s3Url: key ? url : undefined, // Don't store base64 in DB
+      });
+      mediaId = media._id.toString();
+    } catch (dbError: any) {
+      console.error('DB save failed:', dbError.message);
+      // Continue without saving to DB
+    }
 
     return NextResponse.json({
-      id: media._id.toString(),
-      url: uploadResult.url,
-      key: uploadResult.key,
+      id: mediaId,
+      url,
+      key,
       type: validation.type,
       filename: file.name,
       size: file.size,

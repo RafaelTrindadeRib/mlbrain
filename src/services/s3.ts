@@ -13,7 +13,7 @@ const s3Client = new S3Client({
   },
 });
 
-const BUCKET = process.env.AWS_S3_BUCKET || 'mercado-livre-2025-rafaeltr';
+const BUCKET = process.env.AWS_S3_BUCKET || process.env.AWS_S3_BUCKET_NAME || 'mercado-livre-2025-rafaeltr';
 
 // File size limits
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024; // 10MB
@@ -95,7 +95,8 @@ export async function uploadFile(
 
   await s3Client.send(command);
 
-  const url = `https://${BUCKET}.s3.${process.env.AWS_REGION || 'sa-east-1'}.amazonaws.com/${key}`;
+  // Return presigned URL so OpenAI Vision can access it (valid for 1 hour)
+  const url = await getPresignedUrl(key, 3600);
 
   return {
     key,
