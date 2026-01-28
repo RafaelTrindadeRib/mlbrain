@@ -377,10 +377,19 @@ export async function searchProducts(
   };
   if (filters.sort) params.sort = sortMap[filters.sort];
 
-  const response = await mlFetch<{
+  // Public search - no auth required
+  const searchParams = new URLSearchParams(params);
+  const url = `${ML_API_URL}/sites/MLB/search?${searchParams.toString()}`;
+
+  const res = await fetch(url);
+  if (!res.ok) {
+    throw new Error(`ML Search Error: ${res.status}`);
+  }
+
+  const response = await res.json() as {
     results: SearchResult[];
     paging: { total: number };
-  }>('/sites/MLB/search', { params });
+  };
 
   // Calculate price stats
   const prices = response.results.map(r => r.price).filter(p => p > 0);
@@ -412,7 +421,12 @@ export interface Category {
 }
 
 export async function getCategory(categoryId: string): Promise<Category> {
-  return mlFetch<Category>(`/categories/${categoryId}`);
+  // Public endpoint - no auth required
+  const res = await fetch(`${ML_API_URL}/categories/${categoryId}`);
+  if (!res.ok) {
+    throw new Error(`ML Category Error: ${res.status}`);
+  }
+  return res.json();
 }
 
 export async function predictCategory(title: string): Promise<{
@@ -421,14 +435,20 @@ export async function predictCategory(title: string): Promise<{
   probability: number;
   path: Array<{ id: string; name: string }>;
 }[]> {
-  const response = await mlFetch<{
+  // Public endpoint - no auth required
+  const params = new URLSearchParams({ q: title });
+  const res = await fetch(`${ML_API_URL}/sites/MLB/domain_discovery/search?${params}`);
+
+  if (!res.ok) {
+    throw new Error(`ML Category Prediction Error: ${res.status}`);
+  }
+
+  const response = await res.json() as Array<{
     id: string;
     name: string;
     probability: number;
     path_from_root: Array<{ id: string; name: string }>;
-  }[]>(`/sites/MLB/domain_discovery/search`, {
-    params: { q: title },
-  });
+  }>;
 
   return response.map(cat => ({
     id: cat.id,

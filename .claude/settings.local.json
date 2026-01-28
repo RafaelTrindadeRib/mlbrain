@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(netstat:*)",
+      "Bash(findstr:*)",
+      "WebSearch",
+      "WebFetch(domain:global-selling.mercadolibre.com)",
+      "WebFetch(domain:platform.openai.com)",
+      "WebFetch(domain:developers.mercadolibre.com.ar)",
+      "WebFetch(domain:developers.mercadolivre.com.br)",
+      "Bash(npm install:*)",
+      "Bash(npm run build:*)",
+      "Bash(timeout 10 curl:*)",
+      "Bash(git add:*)",
+      "Bash(git commit -m \"$\\(cat <<''EOF''\nfeat: implement MLBrain - AI Sales Assistant for Mercado Livre\n\nComplete implementation of MLBrain with the following features:\n\n- Mercado Livre OAuth2 integration \\(auth, token refresh\\)\n- S3 media upload with GPT-4o Vision analysis and Whisper transcription\n- Listing management \\(CRUD, sync, metrics\\)\n- Proactive listing health analysis with scoring \\(0-100\\)\n- Kit/bundle suggestions based on product compatibility\n- Competitor price and title pattern analysis\n- Listing Builder with AI-assisted field suggestions\n- Chat sessions per listing with seller context\n- RAG-based recommendations based on seller level\n\nNew models: MLCredential, Listing, ChatSession, Media\nNew services: mlAuth, mercadolivre, s3, media, listingAnalyzer, \n             kitSuggester, competitor, listingBuilder, mlAttributes\nNew components: MLConnection, ListingBuilder, ListingDashboard,\n               ListingHealthDashboard, CompetitorAnalysis, MediaUpload\n\nCo-Authored-By: Claude Opus 4.5 <noreply@anthropic.com>\nEOF\n\\)\")",
+      "Bash(gh repo create:*)",
+      "Bash(git commit:*)",
+      "Bash(git push)"
+    ]
+  }
+}
